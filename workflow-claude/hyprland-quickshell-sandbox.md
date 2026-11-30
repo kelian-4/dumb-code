@@ -498,8 +498,20 @@ Cloner chaque dépôt et se placer sur le rev verrouillé par le `flake.lock` du
 - **Attendre le moniteur** : juste après le lancement, `hyprctl monitors` peut être vide ; boucler
   avant de lire son nom (sinon les clients reçoivent un nom vide et échouent avec « usage »).
 - Une scène **statique ne produit qu'une image** : les tests de capture doivent demander 1 frame
-  (ou forcer du dommage). Dans la VM, `foot` et `grim` se font déconnecter
-  (« dup failed: Bad file descriptor » sur `format_table`/`keymap`) : lié à l'environnement
-  logiciel (llvmpipe), pas au plugin ; ne pas s'en servir comme oracle.
+  (ou forcer du dommage).
+- **Monter `/dev/shm` dans la VM** (`mkdir -p /dev/shm; mount -t tmpfs shm /dev/shm`) : sans cela
+  Hyprland échoue à créer les fds de `format_table`/`keymap` (« dup failed: Bad file descriptor »)
+  et déconnecte foot, grim, Quickshell (Qt : « Failed to initialize EGL display »).
 - Xwayland affiche « Refusing to try glamor on llvmpipe » : normal.
 - Pas de mesure de performance possible (rendu logiciel).
+
+### 7.6 Quickshell + Qt 6.10 sur resolute (test d'un module QML avec le plugin)
+- `qt-deps.sh` installe Qt 6.10 (base, declarative, wayland, modules QML) dans le chroot ;
+  `qt6-wayland-dev-tools` n'existe pas (retirer).
+- `build-qs.sh` compile Quickshell v0.2.1 (cloner **hors** du chroot : le chroot n'a pas le CA du proxy) avec les
+  services inutiles désactivés. Les binaires plucky de `bin/` (Qt 6.8) ne marchent pas sur resolute (Qt 6.10).
+- Pour mettre à jour l'image VM sans la reconstruire : `mount -o loop /opt/rootfs.img /mnt/rfs`, puis
+  `cp -au /opt/resolute/usr/. /mnt/rfs/usr/` (pas de rsync) et `chroot /mnt/rfs ldconfig`.
+- Test : Quickshell avec `QML_IMPORT_PATH`, `QSG_RHI_BACKEND=opengl`, `QT_QPA_PLATFORM=wayland`,
+  `LIBGL_ALWAYS_SOFTWARE=1` (voir la section Q de `run-tests.sh` et `qs-test-shell/`). Ne lancer qu'une VM à la
+  fois sur `rootfs.img` (deux qemu simultanés → VM muette).

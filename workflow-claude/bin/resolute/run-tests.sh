@@ -67,4 +67,16 @@ pgrep -x Hyprland >/dev/null && res E8 PASS "Hyprland vivant après kill -9 du c
 timeout 60 /root/vm/blurdump --output $MON --level top --frames 1 --timeout-ms 40000 > out/e8b.log 2>&1 && res E8b PASS "capture OK après kill" || res E8b FAIL "$(tail -2 out/e8b.log)"
 grep -iE "lickintosh|egl|gbm|error|crash" /root/vm/hypr.out | tail -25
 cp $XDG_RUNTIME_DIR/hypr/*/hyprland.log out/hyprland.log 2>/dev/null; grep -E "lickintosh_blur" out/hyprland.log | tail -30
+# Q : Quickshell + module QML BlurScene
+pkill -x foot; sleep 3
+hyprctl plugin list | grep -q lickintosh_blur || hyprctl plugin load /root/vm/lickintosh_blur.so
+export QML_IMPORT_PATH=/root/vm/qml QSG_RHI_BACKEND=opengl QT_QPA_PLATFORM=wayland LIBGL_ALWAYS_SOFTWARE=1 XDG_SESSION_TYPE=wayland
+( timeout 120 quickshell -p /root/vm/test-shell > out/qs.log 2>&1 ) &
+sleep 45
+grep BLURTEST out/qs.log | head -8
+grep -E "ERROR|WARN|error" out/qs.log | head -10 | cut -c1-200
+grep -q "BLURTEST available=true" out/qs.log && res Q1 PASS "BlurScene reçoit la scène" || res Q1 FAIL "pas de scène (voir qs.log)"
+hyprctl layers | head -20
+sleep 10; hyprctl layers > out/layers.txt 2>&1; grim -t ppm out/qs.ppm > out/grim-qs.log 2>&1; cat out/grim-qs.log | head -3; ls -la out/qs.ppm; grep -c BLURTEST out/qs.log
+wait
 echo "ALL_DONE"

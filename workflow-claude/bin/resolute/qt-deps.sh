@@ -1,0 +1,3 @@
+set -e
+apt-get install -y -q --no-install-recommends qt6-base-dev qt6-base-private-dev qt6-declarative-dev qt6-declarative-private-dev qt6-shadertools-dev qt6-wayland-dev qt6-wayland-private-dev qt6-svg-dev libqt6svg6 qml6-module-qtquick qml6-module-qtquick-controls qml6-module-qtquick-window qml6-module-qtquick-layouts qml6-module-qtqml-workerscript qml6-module-qtquick-templates qml6-module-qtqml qml6-module-qt-labs-platform libcli11-dev libjemalloc-dev libpam0g-dev libpolkit-agent-1-dev libpipewire-0.3-dev libglib2.0-dev libxcb1-dev mesa-utils qt6-tools-dev-tools spirv-tools 2>&1 | tail -15
+echo QTDEPS_DONE

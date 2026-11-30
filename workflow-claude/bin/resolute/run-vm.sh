@@ -3,8 +3,8 @@
 set -e
 cd /opt && rm -rf vmstage-run && mkdir vmstage-run && cp /opt/vmstage/{cmp.py,run-tests.sh,test.lua} vmstage-run/
 cp /opt/resolute/src/plugin/build/lickintosh_blur.so /opt/resolute/src/plugin/build/blurdump vmstage-run/
-mkdir -p vmstage-run/out; chmod +x vmstage-run/*.sh
-rm -f vm.img; mke2fs -q -t ext4 -d vmstage-run -L vmdisk vm.img 256M
+mkdir -p vmstage-run/out; [ -d /opt/vmstage/qml ] && cp -r /opt/vmstage/qml /opt/vmstage/test-shell vmstage-run/; chmod +x vmstage-run/*.sh
+rm -f vm.img; mke2fs -q -t ext4 -d vmstage-run -L vmdisk vm.img 768M
 # image de base : scripts d'init à jour
 debugfs -w -R "rm /root/vm-init.sh" rootfs.img >/dev/null 2>&1 || true
 debugfs -w -R "write /opt/resolute/root/vm-init.sh /root/vm-init.sh" rootfs.img >/dev/null
