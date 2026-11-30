@@ -438,3 +438,68 @@ arrière-plan (`&`, même avec `nohup`) peuvent mourir silencieusement à la fro
 appels d'outils. Toujours utiliser `setsid`, rediriger vers un log avec code de sortie explicite,
 et revérifier `ps aux` après chaque étape critique avant de supposer qu'un process est mort ou
 que quelque chose a échoué.
+
+---
+
+## Partie 7 — Ubuntu 26.04 « resolute » : compiler un commit exact de Hyprland et tester un plugin (vérifié)
+
+Procédure vérifiée de bout en bout (nov. 2026) pour compiler Hyprland au commit
+`a8a2c24c5bdcec8fc0f65eb24b2933488d90851e` (0.57.0, config Lua) et tester un plugin dans la VM
+QEMU. Scripts dans `bin/resolute/`. Les parties 1 à 5 restent valables pour le principe
+(chroot cohérent + VM virtio-gpu) ; ici le chroot est `resolute` au lieu de `plucky`.
+
+### 7.1 Chroot resolute
+```bash
+apt-get install -y debootstrap
+ln -s gutsy /usr/share/debootstrap/scripts/resolute   # pas de script resolute dans debootstrap
+debootstrap --arch=amd64 --variant=minbase resolute /opt/resolute http://archive.ubuntu.com/ubuntu
+```
+`bin/resolute/chr.sh 'cmd'` exécute une commande dans le chroot (montages refaits à chaque appel),
+`deps.sh` installe les dépendances (gcc-15/g++-15, libs de dev, xwayland, glslang, lua5.5…).
+Ne pas inclure `libhwdata-dev` (n'existe pas). Ajouter ensuite : `libopengl-dev` (aquamarine),
+`libeis-dev libmuparser-dev libcanberra-dev liblcms2-dev libglib2.0-dev` (Hyprland).
+
+### 7.2 Bibliothèques Hypr : révisions de `flake.lock`, pas les versions apt/Nix
+Cloner chaque dépôt et se placer sur le rev verrouillé par le `flake.lock` du commit Hyprland :
+
+| dépôt | rev |
+|---|---|
+| hyprutils | 7e1f69209cd910615d0573a93fa970408f643539 |
+| hyprlang | 9508458be316a0d70d37ebed1ab725ccd10411ff |
+| hyprcursor | e4ed7c08123df5af460a0a70961380cbfb872f76 |
+| hyprgraphics | 80c7d00f2236732853e390019ff8d79d17fa3612 |
+| aquamarine | eac1b827c4a12dc026f21c966cde2f248fe6ee12 |
+| hyprwire | a546e42d45e161682f729ebf52375bd4800d7041 |
+| hyprwayland-scanner | 62e62c1ca23da17612c6890d4ad2064f575643db |
+| hyprland-protocols | cd1aba6bd78775825eb230b3a4274c48b6705eb7 |
+
+`build-libs.sh` les construit dans l'ordre. **Piège** : hyprland-protocols se construit avec
+**CMake** (CC/CXX définis), pas avec meson (échec silencieux). L'ABI string résultante
+(`hyprctl version`) doit être identique à celle de la machine cible
+(`<commit>_aq_0.15_hu_0.14_hg_0.5_hc_0.1_hlg_0.6`) : sinon un plugin refusera de se charger.
+
+### 7.3 Hyprland
+- `wayland-protocols` ≥ 1.49 requis : `bin/wayland-protocols_1.49-1_all.deb` (ou pool Ubuntu).
+- Sous-module `udis86` à récupérer à la main ; glaze via `-DFETCHCONTENT_SOURCE_DIR_GLAZE=…`.
+- libstdc++ 15 n'a pas `std::ranges::starts_with` ni `std::string::subview` : patch local
+  `bin/resolute/hyprland-libstdcpp15.patch` (à appliquer sur la copie de build uniquement).
+- `build-hl.sh` (cmake Release, `-DNO_HYPRPM=ON -DNO_SYSTEMD=ON -DNO_UWSM=ON`). Compter plusieurs
+  dizaines de minutes ; lancer en arrière-plan (`setsid`) et suivre le log.
+
+### 7.4 Compiler le plugin et le tester dans la VM
+- `pb.sh` copie le dépôt du plugin dans le chroot et le compile (avec `PKG_CONFIG_PATH=/usr/local/lib/pkgconfig`).
+- `run-vm.sh` construit un disque ext4 avec `lickintosh_blur.so`, le client `blurdump` et
+  `run-tests.sh`, démarre la VM (`-machine q35 -cpu max -smp 2 -m 3G`, virtio-gpu, noyau Ubuntu) et
+  écrit le journal dans `/opt/vm.log`. `vm-init.sh` lance Hyprland (`Hyprland --i-am-really-stupid -c test.lua`,
+  `LIBGL_ALWAYS_SOFTWARE=1`) puis les tests. Compter ~4 min par exécution.
+- Résultats lisibles via `grep RESULT /opt/vm.log`.
+
+### 7.5 Pièges rencontrés
+- **Attendre le moniteur** : juste après le lancement, `hyprctl monitors` peut être vide ; boucler
+  avant de lire son nom (sinon les clients reçoivent un nom vide et échouent avec « usage »).
+- Une scène **statique ne produit qu'une image** : les tests de capture doivent demander 1 frame
+  (ou forcer du dommage). Dans la VM, `foot` et `grim` se font déconnecter
+  (« dup failed: Bad file descriptor » sur `format_table`/`keymap`) : lié à l'environnement
+  logiciel (llvmpipe), pas au plugin ; ne pas s'en servir comme oracle.
+- Xwayland affiche « Refusing to try glamor on llvmpipe » : normal.
+- Pas de mesure de performance possible (rendu logiciel).
