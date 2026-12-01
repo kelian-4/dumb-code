@@ -79,4 +79,17 @@ grep -q "BLURTEST available=true" out/qs.log && res Q1 PASS "BlurScene reçoit l
 hyprctl layers | head -20
 sleep 10; hyprctl layers > out/layers.txt 2>&1; grim -t ppm out/qs.ppm > out/grim-qs.log 2>&1; cat out/grim-qs.log | head -3; ls -la out/qs.ppm; grep -c BLURTEST out/qs.log
 wait
+# Q2 : vrai shell Lickintosh
+pkill quickshell; sleep 3
+mkdir -p /root/.config /root/.local/state /root/Pictures/wallpapers; cp /root/vm/shell/assets/wallpapers/gta-v.jpg /root/Pictures/wallpapers/ 2>/dev/null
+export XDG_CONFIG_HOME=/root/.config HOME=/root
+( timeout 220 quickshell -p /root/vm/shell > out/shell.log 2>&1 ) &
+sleep 80
+for c in "movecursor 512 635" "hl.dsp.cursor.move_to(512,635)" "global quickshell:spotlight" "hl.dsp.global(\"quickshell:spotlight\")"; do echo "dispatch $c => $(hyprctl dispatch "$c" 2>&1 | head -2)" >> out/dispatch.log; done
+sleep 25
+hyprctl layers > out/layers2.txt 2>&1
+grim -t ppm out/shell.ppm > out/grim-shell.log 2>&1
+cp /run/user/0/hypr/*/hyprland.log out/hl-real.log 2>/dev/null
+grep -E "GLASSDBG|Lickintosh|BlurScene|ERROR" out/shell.log | head -20 | cut -c1-220
+pgrep -x quickshell >/dev/null && res Q2 PASS "le vrai shell tourne" || res Q2 FAIL "le shell s'est arrete"
 echo "ALL_DONE"

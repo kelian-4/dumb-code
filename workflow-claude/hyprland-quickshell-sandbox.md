@@ -515,3 +515,10 @@ Cloner chaque dépôt et se placer sur le rev verrouillé par le `flake.lock` du
 - Test : Quickshell avec `QML_IMPORT_PATH`, `QSG_RHI_BACKEND=opengl`, `QT_QPA_PLATFORM=wayland`,
   `LIBGL_ALWAYS_SOFTWARE=1` (voir la section Q de `run-tests.sh` et `qs-test-shell/`). Ne lancer qu'une VM à la
   fois sur `rootfs.img` (deux qemu simultanés → VM muette).
+- **Quickshell : utiliser master (0.3.x), pas v0.2.1** : le shell Lickintosh utilise `IdleInhibitor`, absent de 0.2.1
+  (« IdleInhibitor is not a type »). `qs-master.sh` compile master avec tous les services (`-DCRASH_HANDLER=OFF`,
+  `-DX11=OFF -DI3=OFF`) ; les options mises à OFF lors d'une configuration précédente restent en cache : les
+  passer explicitement à ON. Prévoir `qml6-module-qtmultimedia`, `qtquick-effects`, `qtgraphs`, `libpipewire-0.3-dev`,
+  `libpam0g-dev`. Section Q2 de `run-tests.sh` : lance le vrai shell (grim → `shell.ppm`).
+- Dans la VM logicielle, `hyprctl dispatch` répond « IPC didn't respond in time » dès que le vrai shell tourne : on ne
+  peut pas ouvrir Spotlight par dispatch ; prévoir un autre déclencheur (IpcHandler du shell, `qs ipc call`).
