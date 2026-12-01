@@ -11,3 +11,6 @@ Compilés par la procédure de la partie 7 de `../../hyprland-quickshell-sandbox
 Ces binaires dépendent des libs système de resolute (libwayland, libdrm, libgbm, Lua 5.5, libinput, …) :
 à utiliser dans un chroot/VM resolute, pas sur une autre distribution. Le plugin n'est chargeable que
 par ce Hyprland (ABI string identique).
+
+- `quickshell-master` : Quickshell master (0.3.2) compilé avec tous les services (binaire resolute, Qt 6.10) ;
+  `qml/Lickintosh/Blur/` : module QML `Lickintosh.Blur` (BlurScene) compilé contre ce Qt.

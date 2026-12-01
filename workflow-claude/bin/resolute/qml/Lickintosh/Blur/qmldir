@@ -1,0 +1,8 @@
+module Lickintosh.Blur
+linktarget lickintosh_blur_qmlplugin
+optional plugin lickintosh_blur_qmlplugin
+classname Lickintosh_BlurPlugin
+typeinfo lickintosh_blur_qml.qmltypes
+prefer :/qt/qml/Lickintosh/Blur/
+depends QtQuick
+

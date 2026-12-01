@@ -1,0 +1,6 @@
+<RCC>
+  <qresource prefix="/">
+    <file alias="/qt/qml/Lickintosh/Blur">/src/blur-qml/build/qml/Lickintosh/Blur</file>
+
+  </qresource>
+</RCC>
